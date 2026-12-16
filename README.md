@@ -10,6 +10,17 @@ Record, scrub, and play voice notes on iOS and Android. Each take saves to a loc
 
 *Previews use simulated audio levels.* [Watch Focus playback and seeking](docs/waveform.gif)
 
+## Why React Native Recorder?
+
+- **Native audio and animation.** Recording, playback, waveform rendering, and animations run natively on iOS and Android.
+- **Tuned for speech.** Each platform uses its own audio processing to reduce background noise.
+- **Interactive waveforms.** Pick one of six presets, customize the colors and motion, and drag to scrub through a recording.
+- **Live transcription.** Get US English captions on supported devices without an API key or a paid service.
+- **Local recordings.** The library saves audio on your device and includes no uploads, analytics, or cloud services.
+- **No extra runtime dependencies.** You don’t need separate audio, animation, or graphics packages.
+- **TypeScript hooks.** Use the same controller to record and play back a clip. Subscribe to just the state your UI needs.
+- **Expo support.** The included config plugin sets up microphone and speech permissions for Expo development builds.
+
 ## Install
 
 Requires React Native **0.82+** with the New Architecture.
