@@ -11,6 +11,10 @@ export interface WaveformProps extends Omit<ViewProps, 'children'> {
   playheadColor?: ColorValue;
   barWidth?: number;
   barGap?: number;
+  animated?: boolean;
+  rounded?: boolean;
+  edgeFadeWidth?: number;
+  playheadWidth?: number;
   showTimeline?: boolean;
   scrubbable?: boolean;
 }
@@ -24,6 +28,10 @@ export const Waveform = memo(function RecorderWaveform({
   playheadColor = '#EF4444',
   barWidth = 3,
   barGap = 2,
+  animated = false,
+  rounded = true,
+  edgeFadeWidth = 0,
+  playheadWidth = 2,
   showTimeline = true,
   scrubbable = true,
   style,
@@ -38,6 +46,13 @@ export const Waveform = memo(function RecorderWaveform({
   ) {
     throw new RangeError('Expected a positive barWidth and nonnegative barGap');
   }
+  if (
+    ![edgeFadeWidth, playheadWidth].every((n) => Number.isFinite(n) && n >= 0)
+  ) {
+    throw new RangeError(
+      'Expected nonnegative edgeFadeWidth and playheadWidth'
+    );
+  }
   return (
     <NativeWaveform
       {...props}
@@ -47,6 +62,10 @@ export const Waveform = memo(function RecorderWaveform({
       playheadColor={playheadColor}
       barWidth={barWidth}
       barGap={barGap}
+      animated={animated}
+      rounded={rounded}
+      edgeFadeWidth={edgeFadeWidth}
+      playheadWidth={playheadWidth}
       showTimeline={showTimeline}
       scrubbable={scrubbable && state.uri !== null}
       recording={state.isRecording}

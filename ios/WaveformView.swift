@@ -8,6 +8,10 @@ public final class WaveformView: UIView {
   @objc public var playheadColor: UIColor = .systemRed
   @objc public var barWidth: CGFloat = 3
   @objc public var barGap: CGFloat = 2
+  @objc public var animated = false
+  @objc public var rounded = true
+  @objc public var edgeFadeWidth: CGFloat = 0
+  @objc public var playheadWidth: CGFloat = 2
   @objc public var showTimeline = true
   @objc public var recording = false
   @objc public var playing = false
@@ -116,17 +120,33 @@ public final class WaveformView: UIView {
     let mid = (bounds.height + timeline) / 2
     let amplitude = max(1, (bounds.height - timeline) / 2 - 6)
     if recording || durationMs > 0, let peaks = WaveformPeaks.current {
-      context.setLineCap(.round)
+      let fade = min(edgeFadeWidth, bounds.midX)
+      let motion = animated && preview == nil && !UIAccessibility.isReduceMotionEnabled
+      context.setLineCap(rounded ? .round : .butt)
       context.setLineWidth(max(0.5, barWidth))
       for (offset, level) in peaks.visible(from: first, count: count).enumerated() {
         let x = x0 + (CGFloat(first + offset) + 0.5) * step
         let normalized = min(1, max(0, 1 + log10(max(CGFloat(level), 0.001)) / 3))
-        let half = max(0.5, amplitude * normalized)
+        let distance = (bounds.midX - x) / step
+        var scale: CGFloat = 1
+        if motion && recording {
+          let remaining = min(1, max(0, 1 - (distance + 0.5) / 3))
+          scale = 1 - remaining * remaining
+        } else if motion && playing {
+          let focus = max(0, 1 - abs(distance) / 4)
+          scale = 1 + 0.12 * focus * focus
+        }
+        let half = max(0.5, amplitude * min(1, normalized * scale))
+        if fade > 0 {
+          context.setAlpha(min(1, max(0, min(x, bounds.width - x) / fade)))
+        }
         context.setStrokeColor((x <= bounds.midX ? activeColor : inactiveColor).cgColor)
         context.move(to: CGPoint(x: x, y: mid - half))
         context.addLine(to: CGPoint(x: x, y: mid + half))
         context.strokePath()
       }
+      context.setAlpha(1)
+      context.setLineCap(.round)
     }
     if timeline > 0 {
       let attributes: [NSAttributedString.Key: Any] = [
@@ -150,8 +170,9 @@ public final class WaveformView: UIView {
         context.strokePath()
       }
     }
+    guard playheadWidth > 0 else { return }
     context.setStrokeColor(playheadColor.cgColor)
-    context.setLineWidth(2)
+    context.setLineWidth(playheadWidth)
     context.move(to: CGPoint(x: bounds.midX, y: timeline))
     context.addLine(to: CGPoint(x: bounds.midX, y: bounds.height))
     context.strokePath()

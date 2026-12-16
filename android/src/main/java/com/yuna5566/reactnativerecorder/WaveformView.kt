@@ -1,9 +1,11 @@
 package com.yuna5566.reactnativerecorder
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.os.Build
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -18,6 +20,10 @@ internal class WaveformView(context: Context) : View(context) {
   var playheadColor = 0xffef4444.toInt()
   var barWidth = 3f
   var barGap = 2f
+  var animated = false
+  var rounded = true
+  var edgeFadeWidth = 0f
+  var playheadWidth = 2f
   var showTimeline = true
   var scrubbable = false
   var recording = false
@@ -69,14 +75,35 @@ internal class WaveformView(context: Context) : View(context) {
     if ((recording || durationMs > 0) && data != null) {
       if (levels.size != count) levels = FloatArray(count)
       val visible = data.visible(first, levels)
+      val fade = minOf(edgeFadeWidth * density, center)
+      val motion = animated && preview == null &&
+        (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())
+      paint.strokeCap = if (rounded) Paint.Cap.ROUND else Paint.Cap.BUTT
       paint.strokeWidth = maxOf(0.5f, barWidth) * density
       for (i in 0 until visible) {
         val x = x0 + (first + i + 0.5f) * step
         val level = (1 + log10(maxOf(levels[i], 0.001f)) / 3).coerceIn(0f, 1f)
-        val half = maxOf(0.5f * density, amplitude * level)
+        val distance = (center - x) / step
+        val scale = when {
+          motion && recording -> {
+            val remaining = (1f - (distance + 0.5f) / 3f).coerceIn(0f, 1f)
+            1f - remaining * remaining
+          }
+          motion && playing -> {
+            val focus = maxOf(0f, 1f - abs(distance) / 4f)
+            1f + 0.12f * focus * focus
+          }
+          else -> 1f
+        }
+        val half = maxOf(0.5f * density, amplitude * minOf(1f, level * scale))
         paint.color = if (x <= center) activeColor else inactiveColor
+        if (fade > 0) {
+          val opacity = (minOf(x, width - x) / fade).coerceIn(0f, 1f)
+          paint.alpha = (paint.alpha * opacity).toInt()
+        }
         canvas.drawLine(x, mid - half, x, mid + half, paint)
       }
+      paint.strokeCap = Paint.Cap.ROUND
     }
     if (timeline > 0) {
       paint.color = inactiveColor
@@ -94,9 +121,11 @@ internal class WaveformView(context: Context) : View(context) {
         canvas.drawLine(x, (if (major) 16 else 20) * density, x, 24 * density, paint)
       }
     }
-    paint.strokeWidth = 2 * density
-    paint.color = playheadColor
-    canvas.drawLine(center, timeline, center, height.toFloat(), paint)
+    if (playheadWidth > 0) {
+      paint.strokeWidth = playheadWidth * density
+      paint.color = playheadColor
+      canvas.drawLine(center, timeline, center, height.toFloat(), paint)
+    }
     if (recording || playing) postInvalidateOnAnimation()
   }
 

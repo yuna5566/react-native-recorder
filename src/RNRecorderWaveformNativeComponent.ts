@@ -11,6 +11,10 @@ interface NativeProps extends ViewProps {
   playheadColor?: ColorValue;
   barWidth: CodegenTypes.Float;
   barGap: CodegenTypes.Float;
+  animated: boolean;
+  rounded: boolean;
+  edgeFadeWidth: CodegenTypes.Float;
+  playheadWidth: CodegenTypes.Float;
   showTimeline: boolean;
   scrubbable: boolean;
   recording: boolean;

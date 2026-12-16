@@ -49,6 +49,10 @@ const props = () => root.root.findByType(NativeWaveform).props;
 test('renders live and paused capture without starting a JS progress timer', async () => {
   expect(props()).toMatchObject({
     barWidth: 4,
+    animated: false,
+    rounded: true,
+    edgeFadeWidth: 0,
+    playheadWidth: 2,
     activeColor: '#143CAF',
     showTimeline: true,
     scrubbable: false,
@@ -76,6 +80,34 @@ test('renders live and paused capture without starting a JS progress timer', asy
     await recorder.reset();
   });
   expect(props()).toMatchObject({ positionMs: 0, durationMs: 0 });
+});
+
+test('changing bar styles preserves the selected position', async () => {
+  jest
+    .mocked(native.stop)
+    .mockResolvedValueOnce({ uri: 'file:///take.m4a', duration: 2000 });
+  await act(async () => {
+    await recorder.record();
+    jest.mocked(native.onPreparation).mock.calls.at(-1)![0](0);
+    await recorder.stopRecording();
+    await recorder.seekTo(750);
+    root.update(
+      <Waveform
+        recorder={recorder}
+        animated
+        rounded={false}
+        edgeFadeWidth={32}
+        playheadWidth={0}
+      />
+    );
+  });
+  expect(props()).toMatchObject({
+    positionMs: 750,
+    animated: true,
+    rounded: false,
+    edgeFadeWidth: 32,
+    playheadWidth: 0,
+  });
 });
 
 test('native scrubbing selects the next start or seeks the playing clip', async () => {

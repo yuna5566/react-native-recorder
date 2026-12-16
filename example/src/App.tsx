@@ -61,7 +61,18 @@ export default function App() {
           : (uri ?? 'Tap Record to capture a voice note.')}
       </Text>
       {error !== '' && <Text>{error}</Text>}
-      <Waveform recorder={recorder} style={styles.waveform} />
+      <Waveform
+        recorder={recorder}
+        animated
+        activeColor="#57E7C4"
+        inactiveColor="#889AB9"
+        playheadColor="#FFAC80"
+        barWidth={4}
+        barGap={3}
+        edgeFadeWidth={32}
+        playheadWidth={2}
+        style={styles.waveform}
+      />
       {status !== 'idle' && <Timer />}
       {uri && (
         <View style={styles.row}>
@@ -130,6 +141,12 @@ const styles = StyleSheet.create({
     gap: 16,
     backgroundColor: 'white',
   },
-  waveform: { width: '100%', height: 160 },
+  waveform: {
+    width: '100%',
+    height: 160,
+    backgroundColor: '#101B30',
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

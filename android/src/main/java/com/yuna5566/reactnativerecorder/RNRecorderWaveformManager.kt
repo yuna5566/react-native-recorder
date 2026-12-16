@@ -47,6 +47,18 @@ internal class RNRecorderWaveformManager : SimpleViewManager<WaveformView>(),
   @ReactProp(name = "barGap")
   override fun setBarGap(view: WaveformView, value: Float) { view.barGap = value }
 
+  @ReactProp(name = "animated")
+  override fun setAnimated(view: WaveformView, value: Boolean) { view.animated = value }
+
+  @ReactProp(name = "rounded")
+  override fun setRounded(view: WaveformView, value: Boolean) { view.rounded = value }
+
+  @ReactProp(name = "edgeFadeWidth")
+  override fun setEdgeFadeWidth(view: WaveformView, value: Float) { view.edgeFadeWidth = value }
+
+  @ReactProp(name = "playheadWidth")
+  override fun setPlayheadWidth(view: WaveformView, value: Float) { view.playheadWidth = value }
+
   @ReactProp(name = "showTimeline")
   override fun setShowTimeline(view: WaveformView, value: Boolean) { view.showTimeline = value }
 
