@@ -1,0 +1,24 @@
+name: Recording bug
+description: Report a reproducible problem on iOS or Android.
+labels: [bug]
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Library version, React Native version, device and OS
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include microphone permission state and a minimal code sample if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results
+      description: Include the error code. Remove private paths and personal recordings.
+    validations:
+      required: true

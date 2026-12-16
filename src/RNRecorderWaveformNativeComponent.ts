@@ -1,0 +1,25 @@
+import {
+  codegenNativeComponent,
+  type CodegenTypes,
+  type ColorValue,
+  type ViewProps,
+} from 'react-native';
+
+interface NativeProps extends ViewProps {
+  activeColor?: ColorValue;
+  inactiveColor?: ColorValue;
+  playheadColor?: ColorValue;
+  barWidth: CodegenTypes.Float;
+  barGap: CodegenTypes.Float;
+  showTimeline: boolean;
+  scrubbable: boolean;
+  recording: boolean;
+  playing: boolean;
+  positionMs: CodegenTypes.Double;
+  durationMs: CodegenTypes.Double;
+  onSeek?: CodegenTypes.DirectEventHandler<
+    Readonly<{ position: CodegenTypes.Double }>
+  >;
+}
+
+export default codegenNativeComponent<NativeProps>('RNRecorderWaveform');
