@@ -46,6 +46,7 @@ using namespace facebook::react;
 - (void)updateProps:(const Props::Shared &)props oldProps:(const Props::Shared &)oldProps
 {
   const auto &values = static_cast<const RNRecorderWaveformProps &>(*props);
+  _waveform.preset = [NSString stringWithUTF8String:values.preset.c_str()];
   _waveform.activeColor = RCTUIColorFromSharedColor(values.activeColor) ?: UIColor.systemBlueColor;
   _waveform.inactiveColor = RCTUIColorFromSharedColor(values.inactiveColor) ?: UIColor.systemGrayColor;
   _waveform.playheadColor = RCTUIColorFromSharedColor(values.playheadColor) ?: UIColor.systemRedColor;

@@ -6,6 +6,8 @@ final class WaveformPeaks {
   static weak var player: AVAudioPlayer?
   private let lock = NSLock()
   private var levels: [Float] = []
+  private var overview: [Float] = []
+  private var overviewSize = 0
   private var frames = 0
   private let framesPerBar = 2205
 
@@ -33,6 +35,23 @@ final class WaveformPeaks {
       frames += count
     }
     return peak
+  }
+
+  func compact(columns: Int) -> [Float] {
+    lock.lock()
+    defer { lock.unlock() }
+    let count = min(columns, levels.count)
+    guard count > 0, let last = levels.last else { return [] }
+    if overviewSize != levels.count || overview.count != count {
+      overviewSize = levels.count
+      overview = (0..<count).map { i in
+        let start = i * levels.count / count
+        let end = (i + 1) * levels.count / count
+        return levels[start..<end].max() ?? 0
+      }
+    }
+    if last > overview[count - 1] { overview[count - 1] = last }
+    return overview
   }
 
   func visible(from first: Int, count: Int) -> [Float] {

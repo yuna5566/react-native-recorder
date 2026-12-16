@@ -2,7 +2,7 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import RNRecorder from './NativeRNRecorder';
 import { getState, subscribe, transition } from './state';
 
-export { Waveform, type WaveformProps } from './Waveform';
+export { Waveform, type WaveformProps, type WaveformPreset } from './Waveform';
 
 export {
   useRecorderState,

@@ -32,6 +32,9 @@ internal class RNRecorderWaveformManager : SimpleViewManager<WaveformView>(),
     super.getExportedCustomDirectEventTypeConstants().orEmpty() +
       ("topSeek" to mapOf("registrationName" to "onSeek"))
 
+  @ReactProp(name = "preset")
+  override fun setPreset(view: WaveformView, value: String?) { view.preset = value ?: "classic" }
+
   @ReactProp(name = "activeColor", customType = "Color")
   override fun setActiveColor(view: WaveformView, value: Int?) { view.activeColor = value ?: 0xff3877e8.toInt() }
 

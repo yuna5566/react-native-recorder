@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 
 interface NativeProps extends ViewProps {
+  preset: string;
   activeColor?: ColorValue;
   inactiveColor?: ColorValue;
   playheadColor?: ColorValue;

@@ -3,6 +3,8 @@ import AVFoundation
 
 @objc(RNRecorderWaveformView)
 public final class WaveformView: UIView {
+  @objc public var preset = "classic"
+  private var overview: Bool { preset == "compact" || preset == "pulse" }
   @objc public var activeColor: UIColor = .systemBlue
   @objc public var inactiveColor: UIColor = .systemGray
   @objc public var playheadColor: UIColor = .systemRed
@@ -89,7 +91,9 @@ public final class WaveformView: UIView {
       origin = playhead
       preview = origin
     case .changed:
-      preview = min(durationMs, max(0, origin - gesture.translation(in: self).x * 50 / step))
+      let target = overview ? durationMs * gesture.location(in: self).x / max(1, bounds.width)
+                            : origin - gesture.translation(in: self).x * 50 / step
+      preview = min(durationMs, max(0, target))
     case .ended:
       if let preview { commit(preview) }
     default:
@@ -99,8 +103,9 @@ public final class WaveformView: UIView {
   }
 
   @objc private func jump(_ gesture: UITapGestureRecognizer) {
-    let offset = gesture.location(in: self).x - bounds.midX
-    commit(min(durationMs, max(0, playhead + offset * 50 / step)))
+    let x = gesture.location(in: self).x
+    let target = overview ? durationMs * x / max(1, bounds.width) : playhead + (x - bounds.midX) * 50 / step
+    commit(min(durationMs, max(0, target)))
   }
 
   private func commit(_ ms: Double) {
@@ -113,7 +118,10 @@ public final class WaveformView: UIView {
   public override func draw(_ rect: CGRect) {
     guard let context = UIGraphicsGetCurrentContext(), bounds.height > 0 else { return }
     let time = preview ?? playhead
-    let x0 = bounds.midX - time / 50 * step
+    let duration = recording ? (WaveformPeaks.current?.duration ?? 0) : durationMs
+    let progress = duration > 0 ? min(1, max(0, time / duration)) : 0
+    let cursor = overview ? bounds.width * progress : bounds.midX
+    let x0 = overview ? 0 : bounds.midX - time / 50 * step
     let first = max(0, Int(floor(-x0 / step)))
     let count = Int(ceil(bounds.width / step)) + 2
     let timeline: CGFloat = showTimeline && bounds.height >= 44 ? 26 : 0
@@ -122,45 +130,61 @@ public final class WaveformView: UIView {
     if recording || durationMs > 0, let peaks = WaveformPeaks.current {
       let fade = min(edgeFadeWidth, bounds.midX)
       let motion = animated && preview == nil && !UIAccessibility.isReduceMotionEnabled
-      context.setLineCap(rounded ? .round : .butt)
-      context.setLineWidth(max(0.5, barWidth))
-      for (offset, level) in peaks.visible(from: first, count: count).enumerated() {
-        let x = x0 + (CGFloat(first + offset) + 0.5) * step
-        let normalized = min(1, max(0, 1 + log10(max(CGFloat(level), 0.001)) / 3))
-        let distance = (bounds.midX - x) / step
-        var scale: CGFloat = 1
-        if motion && recording {
-          let remaining = min(1, max(0, 1 - (distance + 0.5) / 3))
-          scale = 1 - remaining * remaining
-        } else if motion && playing {
-          let focus = max(0, 1 - abs(distance) / 4)
-          scale = 1 + 0.12 * focus * focus
+      let columns = max(1, Int(bounds.width / step))
+      let pulseIndex = Int(time / 50)
+      let start = preset == "pulse" ? max(0, pulseIndex - 5) : first
+      let samples = preset == "compact" ? peaks.compact(columns: columns)
+                                        : peaks.visible(from: start, count: preset == "pulse" ? 6 : count)
+      let levels = samples.map { min(1, max(0, 1 + log10(max(CGFloat($0), 0.001)) / 3)) }
+      switch preset {
+      case "pulse":
+        drawPulse(context, levels, mid, amplitude, time, pulseIndex - start, motion)
+      case "ribbon":
+        drawRibbon(context, levels, x0 + (CGFloat(first) + 0.5) * step, mid, amplitude, motion)
+      default:
+        let slots = recording ? columns : max(1, levels.count)
+        context.setLineCap(rounded ? .round : .butt)
+        context.setLineWidth(max(0.5, barWidth))
+        for (offset, normalized) in levels.enumerated() {
+          let x = preset == "compact" ? bounds.width * (CGFloat(offset) + 0.5) / CGFloat(slots)
+                                      : x0 + (CGFloat(first + offset) + 0.5) * step
+          let distance = (bounds.midX - x) / step
+          var scale: CGFloat = 1
+          if motion && recording {
+            let remaining = min(1, max(0, 1 - (distance + 0.5) / 3))
+            scale = 1 - remaining * remaining
+          } else if motion && playing {
+            let focus = max(0, 1 - abs(distance) / 4)
+            scale = 1 + 0.12 * focus * focus
+          }
+          let half = max(0.5, amplitude * min(1, normalized * scale))
+          if fade > 0 {
+            context.setAlpha(min(1, max(0, min(x, bounds.width - x) / fade)))
+          }
+          context.setStrokeColor((x <= cursor || (overview && recording) ? activeColor : inactiveColor).cgColor)
+          context.move(to: CGPoint(x: x, y: mid - half))
+          context.addLine(to: CGPoint(x: x, y: mid + half))
+          context.strokePath()
         }
-        let half = max(0.5, amplitude * min(1, normalized * scale))
-        if fade > 0 {
-          context.setAlpha(min(1, max(0, min(x, bounds.width - x) / fade)))
-        }
-        context.setStrokeColor((x <= bounds.midX ? activeColor : inactiveColor).cgColor)
-        context.move(to: CGPoint(x: x, y: mid - half))
-        context.addLine(to: CGPoint(x: x, y: mid + half))
-        context.strokePath()
+        context.setAlpha(1)
+        context.setLineCap(.round)
       }
-      context.setAlpha(1)
-      context.setLineCap(.round)
     }
     if timeline > 0 {
       let attributes: [NSAttributedString.Key: Any] = [
         .font: UIFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium),
         .foregroundColor: inactiveColor
       ]
-      let strideSeconds = max(1, Int(ceil(58 / (20 * step))))
+      let tickStep = overview ? bounds.width / 60 : step
+      let strideSeconds = max(1, Int(ceil(58 / (20 * max(1, tickStep)))))
       context.setLineWidth(1)
       context.setStrokeColor(inactiveColor.cgColor)
-      for index in first...first + count where index % 4 == 0 {
-        let x = x0 + CGFloat(index) * step
+      let last = overview ? 60 : first + count
+      for index in first...last where index % 4 == 0 {
+        let x = x0 + CGFloat(index) * tickStep
         let major = index % (20 * strideSeconds) == 0
         if major {
-          let seconds = index / 20
+          let seconds = overview ? Int(duration * Double(index) / 60000) : index / 20
           let label = String(format: "%d:%02d", seconds / 60, seconds % 60) as NSString
           label.draw(at: CGPoint(x: x - label.size(withAttributes: attributes).width / 2, y: 0),
                      withAttributes: attributes)
@@ -170,11 +194,83 @@ public final class WaveformView: UIView {
         context.strokePath()
       }
     }
+    if overview && (recording || duration <= 0) { return }
+    if preset == "pulse" {
+      let y = bounds.height - 3
+      context.setFillColor(inactiveColor.cgColor)
+      context.fill(CGRect(x: 0, y: y - 1, width: bounds.width, height: 2))
+      context.setFillColor(activeColor.cgColor)
+      context.fill(CGRect(x: 0, y: y - 1, width: cursor, height: 2))
+      let radius = playheadWidth * 1.5
+      context.setFillColor(playheadColor.cgColor)
+      context.fillEllipse(in: CGRect(x: cursor - radius, y: y - radius, width: radius * 2, height: radius * 2))
+      return
+    }
     guard playheadWidth > 0 else { return }
     context.setStrokeColor(playheadColor.cgColor)
     context.setLineWidth(playheadWidth)
-    context.move(to: CGPoint(x: bounds.midX, y: timeline))
-    context.addLine(to: CGPoint(x: bounds.midX, y: bounds.height))
+    context.move(to: CGPoint(x: cursor, y: timeline))
+    context.addLine(to: CGPoint(x: cursor, y: bounds.height))
     context.strokePath()
+  }
+
+  private func drawPulse(_ context: CGContext, _ levels: [CGFloat], _ mid: CGFloat,
+                         _ amplitude: CGFloat, _ time: Double, _ index: Int, _ motion: Bool) {
+    let fraction = CGFloat(time.truncatingRemainder(dividingBy: 50) / 50)
+    var level: CGFloat = 0
+    for i in 0..<5 {
+      let current = levels.indices.contains(index - i) ? levels[index - i] : 0
+      let previous = levels.indices.contains(index - i - 1) ? levels[index - i - 1] : 0
+      level += (previous + (current - previous) * fraction) * CGFloat(5 - i) / 15
+    }
+    let phase = motion ? CGFloat(time * 0.006) : 0
+    context.setStrokeColor(activeColor.cgColor)
+    context.setLineCap(.round)
+    for layer in (0...3).reversed() {
+      let n = CGFloat(layer)
+      context.setAlpha(1 - n * 0.22)
+      context.setLineWidth(layer == 0 ? 2.6 : 1.4)
+      context.move(to: CGPoint(x: 0, y: mid))
+      for i in 1...128 {
+        let u = CGFloat(i) / 128
+        let envelope = sin(CGFloat.pi * u)
+        let value = envelope * envelope * sin(u * (15 + n) - phase + n * 1.2)
+        let y = mid + value * level * amplitude * (1 - n * 0.11)
+        context.addLine(to: CGPoint(x: bounds.width * u, y: y))
+      }
+      context.strokePath()
+    }
+    context.setAlpha(1)
+  }
+
+  private func drawRibbon(_ context: CGContext, _ levels: [CGFloat], _ start: CGFloat,
+                          _ mid: CGFloat, _ amplitude: CGFloat, _ motion: Bool) {
+    guard !levels.isEmpty else { return }
+    let path = CGMutablePath()
+    path.move(to: CGPoint(x: start - step / 2, y: mid))
+    for side in [-1, 1] {
+      for j in levels.indices {
+        let i = side < 0 ? j : levels.count - 1 - j
+        let x = start + CGFloat(i) * step
+        let left = levels[max(0, i - 1)]
+        let right = levels[min(levels.count - 1, i + 1)]
+        let level = (left + 2 * levels[i] + right) / 4
+        let growth = motion && recording ? min(1, max(0, (bounds.midX - x) / step / 3 + 0.5)) : 1
+        let y = mid + CGFloat(side) * max(1, amplitude * level * growth)
+        path.addLine(to: CGPoint(x: x, y: y))
+      }
+      if side < 0 {
+        path.addLine(to: CGPoint(x: start + (CGFloat(levels.count) - 0.5) * step, y: mid))
+      }
+    }
+    path.closeSubpath()
+    for side in 0...1 {
+      context.saveGState()
+      context.clip(to: CGRect(x: CGFloat(side) * bounds.midX, y: 0, width: bounds.midX, height: bounds.height))
+      context.setFillColor((side == 0 ? activeColor : inactiveColor).cgColor)
+      context.addPath(path)
+      context.fillPath()
+      context.restoreGState()
+    }
   }
 }

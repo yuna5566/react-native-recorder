@@ -4,8 +4,12 @@ import type { Recorder } from './index';
 import NativeWaveform from './RNRecorderWaveformNativeComponent';
 import { subscribeTransitions } from './state';
 
+export type WaveformPreset =
+  'classic' | 'compact' | 'focus' | 'ribbon' | 'pulse';
+
 export interface WaveformProps extends Omit<ViewProps, 'children'> {
   recorder: Recorder;
+  preset?: WaveformPreset;
   activeColor?: ColorValue;
   inactiveColor?: ColorValue;
   playheadColor?: ColorValue;
@@ -23,16 +27,17 @@ const defaultStyle = { height: 160 };
 
 export const Waveform = memo(function RecorderWaveform({
   recorder,
+  preset = 'classic',
   activeColor = '#3877E8',
   inactiveColor = '#9DAAC0',
   playheadColor = '#EF4444',
-  barWidth = 3,
-  barGap = 2,
-  animated = false,
+  barWidth = preset === 'focus' ? 4 : 3,
+  barGap = preset === 'focus' ? 3 : 2,
+  animated = preset === 'focus' || preset === 'pulse' || preset === 'ribbon',
   rounded = true,
-  edgeFadeWidth = 0,
+  edgeFadeWidth = preset === 'focus' ? 32 : 0,
   playheadWidth = 2,
-  showTimeline = true,
+  showTimeline = preset !== 'compact' && preset !== 'pulse',
   scrubbable = true,
   style,
   ...props
@@ -57,6 +62,7 @@ export const Waveform = memo(function RecorderWaveform({
     <NativeWaveform
       {...props}
       style={[defaultStyle, style]}
+      preset={preset}
       activeColor={activeColor}
       inactiveColor={inactiveColor}
       playheadColor={playheadColor}

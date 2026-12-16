@@ -7,6 +7,8 @@ internal class WaveformPeaks {
   private var levels = FloatArray(256)
   private var frames = 0L
   private var size = 0
+  private var overview = FloatArray(0)
+  private var overviewSize = 0
 
   val duration: Double
     @Synchronized get() = frames * 50.0 / FRAMES_PER_BAR
@@ -30,6 +32,24 @@ internal class WaveformPeaks {
       frames += length
     }
     return peak
+  }
+
+  @Synchronized
+  fun compact(destination: FloatArray): Int {
+    val count = minOf(size, destination.size)
+    if (count == 0) return 0
+    if (overviewSize != size || overview.size != count) {
+      if (overview.size != count) overview = FloatArray(count)
+      for (i in 0 until count) {
+        var peak = 0f
+        for (j in (i.toLong() * size / count).toInt() until ((i + 1L) * size / count).toInt()) peak = maxOf(peak, levels[j])
+        overview[i] = peak
+      }
+      overviewSize = size
+    }
+    overview.copyInto(destination)
+    destination[count - 1] = maxOf(destination[count - 1], levels[size - 1])
+    return count
   }
 
   @Synchronized

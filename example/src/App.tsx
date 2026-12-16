@@ -1,10 +1,26 @@
 import { useState } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import {
+  Button,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import {
   useRecorder,
   useRecorderState,
   Waveform,
+  type WaveformPreset,
 } from '@yuna5566/react-native-recorder';
+
+const presets: WaveformPreset[] = [
+  'classic',
+  'compact',
+  'focus',
+  'ribbon',
+  'pulse',
+];
 
 export default function App() {
   const recorder = useRecorder();
@@ -14,6 +30,7 @@ export default function App() {
     recorder,
     (state) => state.preparationSeconds
   );
+  const [preset, setPreset] = useState<WaveformPreset>('focus');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const paused = status === 'recordingPaused' || status === 'playbackPaused';
@@ -52,8 +69,11 @@ export default function App() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text selectable>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      contentInsetAdjustmentBehavior="automatic"
+    >
+      <Text selectable numberOfLines={2} ellipsizeMode="middle">
         {capturing
           ? paused
             ? 'Recording paused'
@@ -63,16 +83,29 @@ export default function App() {
       {error !== '' && <Text>{error}</Text>}
       <Waveform
         recorder={recorder}
-        animated
+        preset={preset}
         activeColor="#57E7C4"
         inactiveColor="#889AB9"
         playheadColor="#FFAC80"
-        barWidth={4}
-        barGap={3}
-        edgeFadeWidth={32}
-        playheadWidth={2}
         style={styles.waveform}
       />
+      <View style={styles.presets}>
+        {presets.map((name) => (
+          <Pressable
+            key={name}
+            accessibilityRole="button"
+            accessibilityState={{ selected: preset === name }}
+            onPress={() => setPreset(name)}
+            style={[styles.option, preset === name && styles.selected]}
+          >
+            <Text
+              style={[styles.label, preset === name && styles.selectedLabel]}
+            >
+              {name}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       {status !== 'idle' && <Timer />}
       {uri && (
         <View style={styles.row}>
@@ -114,7 +147,7 @@ export default function App() {
           onPress={() => run(recorder.reset)}
         />
       )}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -134,13 +167,34 @@ function Timer() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
     gap: 16,
     backgroundColor: 'white',
   },
+  presets: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  option: {
+    paddingHorizontal: 9,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: '#EEF2F8',
+  },
+  selected: { backgroundColor: '#101B30' },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#364860',
+    textTransform: 'capitalize',
+  },
+  selectedLabel: { color: '#57E7C4' },
   waveform: {
     width: '100%',
     height: 160,

@@ -48,6 +48,7 @@ const props = () => root.root.findByType(NativeWaveform).props;
 
 test('renders live and paused capture without starting a JS progress timer', async () => {
   expect(props()).toMatchObject({
+    preset: 'classic',
     barWidth: 4,
     animated: false,
     rounded: true,
@@ -108,6 +109,55 @@ test('changing bar styles preserves the selected position', async () => {
     edgeFadeWidth: 32,
     playheadWidth: 0,
   });
+});
+
+test('switching presets keeps playback and respects explicit overrides', async () => {
+  const clip = { uri: 'file:///preview.m4a', duration: 2000 };
+  jest.mocked(native.stop).mockResolvedValueOnce(clip);
+  await act(async () => {
+    await recorder.record();
+    jest.mocked(native.onPreparation).mock.calls.at(-1)![0](0);
+    await recorder.stopRecording();
+    await recorder.seekTo(750);
+    await recorder.play();
+  });
+  for (const preset of [
+    'compact',
+    'ribbon',
+    'pulse',
+    'focus',
+    'classic',
+  ] as const) {
+    await act(async () => {
+      root.update(<Waveform recorder={recorder} preset={preset} />);
+    });
+    expect(props()).toMatchObject({
+      preset,
+      playing: true,
+      positionMs: 750,
+      showTimeline: preset !== 'compact' && preset !== 'pulse',
+      edgeFadeWidth: preset === 'focus' ? 32 : 0,
+    });
+  }
+  await act(async () => {
+    root.update(
+      <Waveform
+        recorder={recorder}
+        preset="focus"
+        animated={false}
+        edgeFadeWidth={0}
+      />
+    );
+  });
+  expect(props()).toMatchObject({
+    animated: false,
+    edgeFadeWidth: 0,
+    barWidth: 4,
+    barGap: 3,
+  });
+  expect(native.play).toHaveBeenCalledTimes(1);
+  expect(native.stopPlayback).not.toHaveBeenCalled();
+  expect(recorder.getState().uri).toBe(clip.uri);
 });
 
 test('native scrubbing selects the next start or seeks the playing clip', async () => {

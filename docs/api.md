@@ -25,24 +25,31 @@ Keep the app in the foreground. Both platforms capture mono audio at 44.1 kHz an
 ```tsx
 <Waveform
   recorder={recorder}
-  animated
+  preset="focus"
   activeColor="#57E7C4"
   inactiveColor="#889AB9"
   playheadColor="#FFAC80"
-  barWidth={4}
-  barGap={3}
-  edgeFadeWidth={32}
-  playheadWidth={2}
   style={{ height: 160, backgroundColor: '#101B30', borderRadius: 18, overflow: 'hidden' }}
 />
 ```
 
-With `animated`, new bars grow over 150 ms while recording. During playback, bars near the playhead grow by up to 12%. Scrubbing shows the original heights. These effects run in the native view and leave the recording and meter unchanged.
+Change `preset` on the same component while recording or playing. The recorder keeps the clip and position. Colors are independent of the preset. Explicit props override the preset defaults.
 
-`<Waveform recorder={recorder} />` draws one peak per 50 ms. It reads peak history directly from the current native session, so you can mount it after recording. Tap to seek or drag the timeline beneath the playhead. Dragging previews locally and seeks on release.
+| Preset | Appearance and interaction |
+| --- | --- |
+| `classic` | Scrolling bars under a fixed playhead. One peak every 50 ms. |
+| `compact` | Bars fill the available space as you record, then compress. Playback shows the full clip with a moving cursor. |
+| `focus` | Bars grow over 150 ms and lift up to 12% during playback. Uses 4-unit bars, 3-unit gaps, and a 32-unit edge fade. |
+| `ribbon` | A filled, smoothed outline scrolls under the playhead. |
+| `pulse` | Layered curves react to recent loudness. The progress track shows playback position. |
+
+Tap to seek. Drag the timeline under the playhead for Classic, Focus, or Ribbon. For Compact and Pulse, drag directly to a point across the clip. Release to commit the seek. Compact and Pulse hide timestamps by default.
+
+The table below shows Classic defaults. Bar styling applies to bar presets. All drawing runs natively.
 
 | Prop | Default | Purpose |
 | --- | --- | --- |
+| `preset` | `classic` | One of the five styles above. TypeScript exports `WaveformPreset`. |
 | `recorder` | Required | Controller returned by `useRecorder()` |
 | `activeColor` | `#3877E8` | Bars before the playhead |
 | `inactiveColor` | `#9DAAC0` | Remaining bars and timeline |
@@ -56,6 +63,26 @@ With `animated`, new bars grow over 150 ms while recording. During playback, bar
 | `showTimeline` | `true` | Show timestamps and ticks |
 | `scrubbable` | `true` | Enable seeking after recording stops |
 | `style` | `{ height: 160 }` | Set a width if the parent doesn't stretch children |
+
+## Custom waveforms in React Native
+
+Use `<Waveform />` for the [built-in native view](#waveform). To draw your own live bars, read the peak level in dBFS and keep a rolling history of non-null readings while recording.
+
+```ts
+const { metering, duration } = useRecorderState(recorder, 50);
+```
+
+Use `duration` to track each new reading, even when the level stays the same. The native waveform's peak history isn't exposed to JavaScript yet.
+
+**Proposed API — not available yet**
+
+```ts
+const { peaks, progress, duration, position } = useWaveform(recorder, {
+  samples: 60,
+});
+```
+
+This would give you 60 normalized peaks and playback progress (both 0–1), plus duration and position in milliseconds. You could draw bars with React Native views, animate them with Reanimated, or render a continuous waveform with SVG or Skia.
 
 ## API
 
