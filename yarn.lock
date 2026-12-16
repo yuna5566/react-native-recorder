@@ -1363,7 +1363,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/preset-env@npm:^7.25.3, @babel/preset-env@npm:^7.29.7":
+"@babel/preset-env@npm:^7.29.7":
   version: 7.29.20
   resolution: "@babel/preset-env@npm:7.29.20"
   dependencies:
@@ -2491,13 +2491,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-native/typescript-config@npm:0.86.2":
-  version: 0.86.2
-  resolution: "@react-native/typescript-config@npm:0.86.2"
-  checksum: 10c0/473908af62140c9fecb13ea41a6d3f9ae4296cf6d4f481964aebac56f484b56500e07462e2940585001d4dd0fadb102d4c4de871d57e8b981ffffc2d4a83fddb
-  languageName: node
-  linkType: hard
-
 "@react-native/virtualized-lists@npm:0.86.2":
   version: 0.86.2
   resolution: "@react-native/virtualized-lists@npm:0.86.2"
@@ -2574,48 +2567,6 @@ __metadata:
   dependencies:
     "@sinonjs/commons": "npm:^3.0.0"
   checksum: 10c0/2e2fb6cc57f227912814085b7b01fede050cd4746ea8d49a1e44d5a0e56a804663b0340ae2f11af7559ea9bf4d087a11f2f646197a660ea3cb04e19efc04aa63
-  languageName: node
-  linkType: hard
-
-"@turbo/darwin-64@npm:2.11.15":
-  version: 2.11.15
-  resolution: "@turbo/darwin-64@npm:2.11.15"
-  conditions: os=darwin & cpu=x64
-  languageName: node
-  linkType: hard
-
-"@turbo/darwin-arm64@npm:2.11.15":
-  version: 2.11.15
-  resolution: "@turbo/darwin-arm64@npm:2.11.15"
-  conditions: os=darwin & cpu=arm64
-  languageName: node
-  linkType: hard
-
-"@turbo/linux-64@npm:2.11.15":
-  version: 2.11.15
-  resolution: "@turbo/linux-64@npm:2.11.15"
-  conditions: (os=android | os=linux) & cpu=x64
-  languageName: node
-  linkType: hard
-
-"@turbo/linux-arm64@npm:2.11.15":
-  version: 2.11.15
-  resolution: "@turbo/linux-arm64@npm:2.11.15"
-  conditions: (os=android | os=linux) & cpu=arm64
-  languageName: node
-  linkType: hard
-
-"@turbo/windows-64@npm:2.11.15":
-  version: 2.11.15
-  resolution: "@turbo/windows-64@npm:2.11.15"
-  conditions: os=win32 & cpu=x64
-  languageName: node
-  linkType: hard
-
-"@turbo/windows-arm64@npm:2.11.15":
-  version: 2.11.15
-  resolution: "@turbo/windows-arm64@npm:2.11.15"
-  conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
@@ -2922,15 +2873,12 @@ __metadata:
   resolution: "@yuna5566/react-native-recorder-example@workspace:example"
   dependencies:
     "@babel/core": "npm:^7.25.2"
-    "@babel/preset-env": "npm:^7.25.3"
     "@babel/runtime": "npm:^7.25.0"
     "@react-native-community/cli": "npm:20.1.0"
     "@react-native-community/cli-platform-android": "npm:20.1.0"
     "@react-native-community/cli-platform-ios": "npm:20.1.0"
     "@react-native/babel-preset": "npm:0.86.2"
-    "@react-native/jest-preset": "npm:0.86.2"
     "@react-native/metro-config": "npm:0.86.2"
-    "@react-native/typescript-config": "npm:0.86.2"
     "@types/react": "npm:^19.2.0"
     react: "npm:19.2.3"
     react-native: "npm:0.86.2"
@@ -2965,7 +2913,6 @@ __metadata:
     react-native: "npm:0.86.2"
     react-native-builder-bob: "npm:^0.44.1"
     react-test-renderer: "npm:19.2.3"
-    turbo: "npm:^2.10.8"
     typescript: "npm:^6.0.3"
   peerDependencies:
     expo: "*"
@@ -8818,35 +8765,6 @@ __metadata:
   peerDependencies:
     typescript: ">=4.8.4"
   checksum: 10c0/767849383c114e7f1971fa976b20e73ac28fd0c70d8d65c0004790bf4d8f89888c7e4cf6d5949f9c1beae9bc3c64835bef77bbe27fddf45a3c7b60cebcf85c8c
-  languageName: node
-  linkType: hard
-
-"turbo@npm:^2.10.8":
-  version: 2.11.15
-  resolution: "turbo@npm:2.11.15"
-  dependencies:
-    "@turbo/darwin-64": "npm:2.11.15"
-    "@turbo/darwin-arm64": "npm:2.11.15"
-    "@turbo/linux-64": "npm:2.11.15"
-    "@turbo/linux-arm64": "npm:2.11.15"
-    "@turbo/windows-64": "npm:2.11.15"
-    "@turbo/windows-arm64": "npm:2.11.15"
-  dependenciesMeta:
-    "@turbo/darwin-64":
-      optional: true
-    "@turbo/darwin-arm64":
-      optional: true
-    "@turbo/linux-64":
-      optional: true
-    "@turbo/linux-arm64":
-      optional: true
-    "@turbo/windows-64":
-      optional: true
-    "@turbo/windows-arm64":
-      optional: true
-  bin:
-    turbo: bin/turbo
-  checksum: 10c0/78a589d54ba4f008be953799dbaee66d69dfdbc5dc498faebfc2b6d9e2aabb116c7ba68da24bc155ec2e4ccad0741b288f7a949f38650c35929ed8ec67dfafd6
   languageName: node
   linkType: hard
 
