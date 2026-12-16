@@ -2,11 +2,13 @@
 
 Record, scrub, and play voice notes on iOS and Android. Each take saves to a local `.m4a` file.
 
-| Recording | Playback and seeking |
-| :---: | :---: |
-| ![New bars grow as audio reaches the playhead](docs/recording.gif) | ![Recorded bars scroll past the playhead and seek back](docs/waveform.gif) |
+| Classic (default) | Compact | Focus |
+| :---: | :---: | :---: |
+| ![Bars scroll under a fixed playhead](docs/classic.gif) | ![A moving playhead tracks the full clip](docs/compact.gif) | ![New bars grow at the playhead and fade at the edge](docs/recording.gif) |
+| **Ribbon** | **Pulse** | **Gradient** |
+| ![A filled waveform scrolls under the playhead](docs/ribbon.gif) | ![Layered curves expand and contract with speech](docs/pulse.gif) | ![Three overlapping waves rise with speech and settle during pauses](docs/gradient.gif) |
 
-*Focus preset with simulated audio levels.*
+*Previews use simulated audio levels.* [Watch Focus playback and seeking](docs/waveform.gif)
 
 ## Install
 
@@ -16,38 +18,9 @@ Requires React Native **0.82+** with the New Architecture. Until the npm release
 yarn add @yuna5566/react-native-recorder@git+ssh://git@github.com/yuna5566/react-native-recorder.git
 ```
 
-Android includes microphone permission automatically. For iOS, choose your setup below. Rebuild your app after installation.
+[Configure permissions](docs/permissions.md) and rebuild your app. Expo requires a development build.
 
-<details>
-<summary>Expo</summary>
-
-Add the plugin to `app.json` and use a development build. Expo Go doesn't include the recorder.
-
-```json
-{
-  "expo": {
-    "plugins": [
-      ["@yuna5566/react-native-recorder", { "microphonePermission": "Record voice notes." }]
-    ]
-  }
-}
-```
-
-</details>
-
-<details>
-<summary>Bare React Native</summary>
-
-Add this to `Info.plist`, then run `cd ios && pod install`.
-
-```xml
-<key>NSMicrophoneUsageDescription</key>
-<string>Record voice notes when you tap Record.</string>
-```
-
-</details>
-
-## Record and play
+## Quick start
 
 ```tsx
 import { Alert, Button, Text, View } from 'react-native';
@@ -83,10 +56,22 @@ export function VoiceNote() {
 }
 ```
 
-`record()` requests microphone access. On iOS, wait for the two-second countdown before speaking. `stopRecording()` returns `{ uri, duration }`. [Save the file](docs/api.md#keep-the-file) before temporary storage is cleared.
+`record()` requests microphone access. On iOS, wait for the two-second countdown before speaking. `stopRecording()` returns `{ uri, duration }`. [Save the file](docs/recording.md#keep-the-file) before temporary storage is cleared.
 
-## Waveform presets
+## Documentation
 
-Switch between `classic` (default), `compact`, `focus`, `ribbon`, and `pulse` in the [example app](example/) while recording or playing the same clip.
+| Guide | What you'll learn |
+| --- | --- |
+| [Permissions](docs/permissions.md) | Set up Expo, iOS, and Android |
+| [Recording](docs/recording.md) | Start, pause, resume, and keep a take |
+| [Playback](docs/playback.md) | Play, seek, and rewind |
+| [Waveforms](docs/waveforms.md) | Choose a preset, style it, or draw your own |
+| [Transcription](docs/transcription.md) | Show live US English captions on device |
+| [API reference](docs/api.md) | Look up hooks, commands, props, and types |
+| [Troubleshooting](docs/troubleshooting.md) | Resolve permission, recording, and playback errors |
 
-[Compare presets](docs/api.md#waveform) · [Custom waveforms](docs/api.md#custom-waveforms-in-react-native) · [API](docs/api.md#api) · [Troubleshooting](docs/api.md#troubleshooting) · [MIT license](LICENSE)
+[Try the example app](example/) to compare presets, switch themes, and test transcription.
+
+## License
+
+[MIT](LICENSE)

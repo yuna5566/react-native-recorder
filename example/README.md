@@ -1,11 +1,15 @@
 # Recorder example
 
-Follow the [development setup](../CONTRIBUTING.md) and the [React Native environment guide](https://reactnative.dev/docs/set-up-your-environment). Use a device with a microphone.
+Follow the [development setup](../CONTRIBUTING.md) and [React Native environment guide](https://reactnative.dev/docs/set-up-your-environment). Use a physical device to check microphone quality.
 
-From the repository root, start Metro with `yarn example start`. In another terminal, run `yarn example android` or `yarn example ios`.
+From the repository root, run `yarn example start`. In a second terminal, run `yarn example android` or `yarn example ios`.
 
-Tap **Record**, grant microphone access, speak for a few seconds and tap **Pause**. Check that the timer freezes. Tap **Resume**, speak again and tap **Stop**. The app displays the local file URL. Each recording gets its own temporary file.
+## Try the controls
 
-Check that the waveform follows your voice and freezes when paused. Tap the waveform to choose a starting position or drag it beneath the red playhead. Tap **Play** to preview the clip. Use **−5 s** or **+5 s** to seek, then **Pause** and **Resume**. Let playback finish and tap **Play** again to replay from the start. **Stop** rewinds the clip.
+- **Theme** — The app starts in your device theme. Tap the sun or moon to change the screen, waveforms, and sheets together.
+- **Waveform** — Tap **Focus** before recording or during playback to compare styles. The picker locks during preparation, recording, and recording pauses. Choose **Gradient** for layered waves that rise with your voice. The idle preview uses simulated peaks.
+- **Record** — Tap the microphone and grant access. On iOS, wait for the countdown. Pause and resume with the right button, discard with the trash button, or tap the center square to finish.
+- **Transcript** — Tap the transcript to expand it. Lighter text is provisional. The example supplies “lives at” and “resides at” as optional English [phrase hints](../docs/transcription.md). The finished clip’s temporary file URL appears below the transcript.
+- **Playback** — Tap play, drag the waveform to seek, or use the five-second skip buttons. **Stop playback** rewinds. **New recording** clears the preview and keeps the finished file in temporary storage.
 
-Use **Discard** to abandon an active or paused take. **Reset** clears a finished take from the screen and preserves its file.
+The example uses [TrueSheet](https://github.com/lodev09/react-native-true-sheet) for the preset picker and transcript. TrueSheet, Lucide, SVG, and safe-area support are dependencies of this example only.
