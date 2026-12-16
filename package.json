@@ -1,6 +1,6 @@
 {
   "name": "@yuna5566/react-native-recorder",
-  "version": "0.1.0",
+  "version": "0.1.0-beta.1",
   "description": "Native audio recording for React Native on iOS and Android",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -59,6 +59,7 @@
   "homepage": "https://github.com/yuna5566/react-native-recorder#readme",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
+    "tag": "beta",
     "access": "public"
   },
   "devDependencies": {

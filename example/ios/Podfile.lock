@@ -1892,7 +1892,7 @@ PODS:
     - React-utils (= 0.86.2)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.86.2)
-  - RNRecorder (0.1.0):
+  - RNRecorder (0.1.0-beta.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2302,7 +2302,7 @@ SPEC CHECKSUMS:
   ReactCodegen: 3bbb7de19774794a7428ef623a7b777106cf3737
   ReactCommon: 9002f006f571256348994183f7d4387aa7cf84e8
   ReactNativeDependencies: 2bd6854ade79bf1b60586d1ab7813a389df1b6bf
-  RNRecorder: 6590e2736d12cd30fb99ceb232a4bf1b8616baa3
+  RNRecorder: cb2c2f2c5513e1994f39d2a0802d9a4888fcf03d
   RNSVG: 1b081070806ef7f17dba2805bc1e333720a8460a
   RNTrueSheet: d0bc3fa7ebe5010af9bd6ade6b66b1213a2d5d4a
   Yoga: 9891cfb1c680f64de9c41b09e7453dea33454d2b

@@ -12,10 +12,12 @@ Record, scrub, and play voice notes on iOS and Android. Each take saves to a loc
 
 ## Install
 
-Requires React Native **0.82+** with the New Architecture. Until the npm release, use Yarn 4 with SSH access to this private repo.
+Requires React Native **0.82+** with the New Architecture.
 
 ```sh
-yarn add @yuna5566/react-native-recorder@git+ssh://git@github.com/yuna5566/react-native-recorder.git
+npm install @yuna5566/react-native-recorder@beta
+# or
+yarn add @yuna5566/react-native-recorder@beta
 ```
 
 [Configure permissions](docs/permissions.md) and rebuild your app. Expo requires a development build.
