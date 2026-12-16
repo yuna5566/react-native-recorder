@@ -10,8 +10,12 @@
     "build:ios": "react-native build-ios --mode Debug"
   },
   "dependencies": {
+    "@lodev09/react-native-true-sheet": "3.11.18",
+    "lucide-react-native": "^1.93.0",
     "react": "19.2.3",
-    "react-native": "0.86.2"
+    "react-native": "0.86.2",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-svg": "^15.16.2"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

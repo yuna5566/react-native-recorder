@@ -1,7 +1,13 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 import RNRecorder from './NativeRNRecorder';
 import { getState, subscribe, transition } from './state';
+import {
+  clearTranscription,
+  finishTranscription,
+  startTranscription,
+} from './transcription';
 
+export { useTranscription, type TranscriptionState } from './transcription';
 export { Waveform, type WaveformProps, type WaveformPreset } from './Waveform';
 
 export {
@@ -45,6 +51,7 @@ async function startCapture(resuming: boolean) {
   const subscription = RNRecorder.onInterruption((elapsed) => {
     if (interruption !== subscription) return;
     unsubscribe();
+    finishTranscription();
     transition('recordingPaused', null, elapsed, 0, elapsed ? 0 : seconds);
   });
   interruption = subscription;
@@ -56,6 +63,7 @@ async function startCapture(resuming: boolean) {
         transition(seconds ? 'preparing' : 'recording', null, 0, 0, seconds);
       });
     }
+    await startTranscription(resuming);
     if (resuming) await RNRecorder.resume();
     else await RNRecorder.record();
     if (interruption === subscription) {
@@ -68,6 +76,7 @@ async function startCapture(resuming: boolean) {
       );
     }
   } catch (error) {
+    clearTranscription();
     unsubscribe();
     throw error;
   }
@@ -107,6 +116,7 @@ export function pause() {
       return;
     }
     const duration = await RNRecorder.pause();
+    finishTranscription();
     unsubscribe();
     transition(
       'recordingPaused',
@@ -200,12 +210,27 @@ export function seekTo(ms: number) {
   });
 }
 
+export function deleteRecording() {
+  return command(async () => {
+    if (getState().status !== 'ready') {
+      throw Object.assign(new Error('Stop playback before deleting a take'), {
+        code: 'E_STATE',
+      });
+    }
+    await RNRecorder.deleteRecording();
+    clearTranscription();
+    unsubscribe();
+    transition('idle');
+  });
+}
+
 export function reset() {
   return command(async () => {
     try {
       if (getState().isPlaying) await RNRecorder.stopPlayback();
       await RNRecorder.reset();
     } finally {
+      clearTranscription();
       unsubscribe();
       transition('idle');
     }
@@ -219,11 +244,15 @@ export function stopRecording() {
     }
     try {
       const recording = await RNRecorder.stop();
+      finishTranscription();
       transition('ready', recording.uri, recording.duration);
       return recording;
     } catch (error) {
       const { status, isRecording, isPaused } = getState();
-      if (status === 'preparing' || isRecording || isPaused) transition('idle');
+      if (status === 'preparing' || isRecording || isPaused) {
+        clearTranscription();
+        transition('idle');
+      }
       throw error;
     } finally {
       unsubscribe();
@@ -244,6 +273,7 @@ const recorder = {
   pause,
   resume,
   stopRecording,
+  deleteRecording,
   reset,
   getState,
   subscribe,

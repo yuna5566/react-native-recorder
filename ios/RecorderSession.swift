@@ -14,6 +14,7 @@ public final class RecorderSession: NSObject {
   private var writeError: Error?
   private var observer: NSObjectProtocol?
   @objc public var onInterruption: ((Double) -> Void)?
+  @objc public var onAudio: ((AVAudioPCMBuffer) -> Void)?
   @objc public var onPreparation: ((Double) -> Void)?
   @objc public private(set) var active = false
   @objc public private(set) var paused = false
@@ -32,7 +33,7 @@ public final class RecorderSession: NSObject {
       do {
         try engine.inputNode.setVoiceProcessingEnabled(true)
       } catch {
-        NSLog("RNRecorder voice processing unavailable: %@", error.localizedDescription)
+        NSLog("RNRecorder voice processing unavailable")
       }
       file = try AVAudioFile(forWriting: url, settings: [
         AVFormatIDKey: kAudioFormatMPEG4AAC,
@@ -156,6 +157,7 @@ public final class RecorderSession: NSObject {
       gate.process(samples, count: Int(buffer.frameLength))
       try file.write(from: buffer)
       peak = max(peak, waveform.append(buffer))
+      onAudio?(buffer)
     } catch {
       writeError = error
       DispatchQueue.main.async { [weak self] in self?.engine.stop() }
@@ -218,7 +220,7 @@ public final class RecorderSession: NSObject {
     } catch CocoaError.fileNoSuchFile {
       return
     } catch {
-      NSLog("RNRecorder could not discard recording: %@", error.localizedDescription)
+      NSLog("RNRecorder could not discard recording")
     }
   }
 
@@ -230,7 +232,7 @@ public final class RecorderSession: NSObject {
       try session.setActive(false, options: .notifyOthersOnDeactivation)
       try session.setCategory(category, mode: mode, options: options)
     } catch {
-      NSLog("RNRecorder could not restore the audio session: %@", error.localizedDescription)
+      NSLog("RNRecorder could not restore the audio session")
     }
   }
 }

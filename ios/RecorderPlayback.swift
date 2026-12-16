@@ -66,7 +66,7 @@ public final class RecorderPlayback: NSObject, AVAudioPlayerDelegate {
       try session.setActive(false, options: .notifyOthersOnDeactivation)
       try session.setCategory(category, mode: mode, options: options)
     } catch {
-      NSLog("RNRecorder could not restore the audio session: %@", error.localizedDescription)
+      NSLog("RNRecorder could not restore the audio session")
     }
   }
 

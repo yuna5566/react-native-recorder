@@ -1,6 +1,7 @@
 import {
   record,
   stopRecording,
+  deleteRecording,
   play,
   stopPlayback,
   pause,
@@ -20,6 +21,7 @@ jest.mock('../NativeRNRecorder', () => ({
   stopPlayback: jest.fn(),
   getPlaybackPosition: jest.fn(),
   reset: jest.fn(),
+  deleteRecording: jest.fn(),
   onPlaybackEnd: jest.fn(() => ({ remove: jest.fn() })),
   onInterruption: jest.fn(() => ({ remove: jest.fn() })),
 }));
@@ -168,4 +170,26 @@ test('a failed start preserves the clip for another attempt', async () => {
   await play();
   expect(native.play).toHaveBeenLastCalledWith(clip.uri, 2700);
   expect(getState().isPlaying).toBe(true);
+});
+
+test('only deletes the current finalized take after playback stops', async () => {
+  await play();
+  await expect(deleteRecording()).rejects.toMatchObject({ code: 'E_STATE' });
+  expect(native.deleteRecording).not.toHaveBeenCalled();
+  await stopPlayback();
+  await deleteRecording();
+  expect(native.deleteRecording).toHaveBeenCalledWith();
+  expect(getState()).toMatchObject({ status: 'idle', uri: null, duration: 0 });
+  await expect(deleteRecording()).rejects.toMatchObject({ code: 'E_STATE' });
+  expect(native.deleteRecording).toHaveBeenCalledTimes(1);
+});
+
+test('failed deletion keeps the take available for retry', async () => {
+  jest
+    .mocked(native.deleteRecording)
+    .mockRejectedValueOnce(new Error('Failed'));
+  await expect(deleteRecording()).rejects.toThrow('Failed');
+  expect(getState()).toMatchObject({ ...clip, status: 'ready' });
+  await deleteRecording();
+  expect(getState().uri).toBeNull();
 });

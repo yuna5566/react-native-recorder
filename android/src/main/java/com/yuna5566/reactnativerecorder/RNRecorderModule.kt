@@ -2,9 +2,11 @@ package com.yuna5566.reactnativerecorder
 
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.bridge.UiThreadUtil
 import java.io.File
 import java.util.concurrent.Executors
@@ -17,9 +19,57 @@ class RNRecorderModule(reactContext: ReactApplicationContext) :
   private val worker = Executors.newSingleThreadExecutor()
   private var recorder: PCMRecorder? = null
   private var failure: Exception? = null
+  @Volatile private var currentClip: File? = null
+
+  @Volatile private var speech: SpeechSession? = null
+
+  override fun startTranscription(id: Double, hints: ReadableArray, promise: Promise) {
+    if (Build.VERSION.SDK_INT < 33) {
+      promise.reject("E_SPEECH", "Live transcription requires Android 13 or later.")
+      return
+    }
+    val phrases = ArrayList(hints.toArrayList().filterIsInstance<String>())
+    UiThreadUtil.runOnUiThread {
+      speech?.cancel()
+      val session = SpeechSession { kind, text ->
+        emitOnSpeech(Arguments.createMap().apply {
+          putDouble("id", id)
+          putString("kind", kind)
+          putString("text", text)
+        })
+        if (kind == "end" || kind == "error") speech = null
+      }
+      try {
+        speech = session
+        session.start(reactApplicationContext, phrases) { promise.resolve(null) }
+      } catch (error: Exception) {
+        session.cancel()
+        speech = null
+        promise.reject("E_SPEECH", error)
+      }
+    }
+  }
+
+  override fun stopTranscription(cancel: Boolean) {
+    UiThreadUtil.runOnUiThread {
+      if (cancel) {
+        speech?.cancel()
+        speech = null
+      } else {
+        speech?.finish()
+      }
+    }
+  }
 
   override fun play(uri: String, position: Double, promise: Promise) {
-    UiThreadUtil.runOnUiThread { playback.play(uri, position, promise) }
+    UiThreadUtil.runOnUiThread {
+      val clip = currentClip
+      if (clip == null || Uri.fromFile(clip).toString() != uri) {
+        promise.reject("E_STATE", "No matching recording")
+      } else {
+        playback.play(uri, position, promise)
+      }
+    }
   }
 
   override fun seekTo(position: Double, promise: Promise) {
@@ -46,7 +96,7 @@ class RNRecorderModule(reactContext: ReactApplicationContext) :
     }
     val session = try {
       val file = File.createTempFile("recording-", ".m4a", reactApplicationContext.cacheDir)
-      PCMRecorder(file, audioManager, ::emitOnInterruption)
+      PCMRecorder(file, audioManager, { data, count -> speech?.append(data, count) }, ::emitOnInterruption)
     } catch (error: Exception) {
       promise.reject("E_START", error)
       return
@@ -58,9 +108,11 @@ class RNRecorderModule(reactContext: ReactApplicationContext) :
       try {
         session.capture {
           started = true
+          currentClip = null
           promise.resolve(null)
         }
       } catch (error: Exception) {
+        stopTranscription(true)
         session.file.delete()
         synchronized(this) {
           if (started) {
@@ -96,7 +148,24 @@ class RNRecorderModule(reactContext: ReactApplicationContext) :
   }
 
   @Synchronized
+  override fun deleteRecording(promise: Promise) {
+    val clip = currentClip
+    if (clip == null || recorder != null) {
+      promise.reject("E_STATE", "No recording available")
+      return
+    }
+    if (!clip.delete() && clip.exists()) {
+      promise.reject("E_DELETE", "Could not delete recording")
+      return
+    }
+    currentClip = null
+    WaveformPeaks.current = null
+    promise.resolve(null)
+  }
+
+  @Synchronized
   override fun reset(promise: Promise) {
+    currentClip = null
     WaveformPeaks.current = null
     val session = recorder
     if (session == null) {
@@ -153,6 +222,7 @@ class RNRecorderModule(reactContext: ReactApplicationContext) :
           WaveformPeaks.current = null
           promise.reject("E_STOP", error)
         } else {
+          currentClip = session.file
           promise.resolve(Arguments.createMap().apply {
             putString("uri", Uri.fromFile(session.file).toString())
             putDouble("duration", session.progress().first)
@@ -165,6 +235,7 @@ class RNRecorderModule(reactContext: ReactApplicationContext) :
   @Synchronized
   override fun invalidate() {
     WaveformPeaks.current = null
+    stopTranscription(true)
     UiThreadUtil.runOnUiThread { playback.stop() }
     recorder?.let { session ->
       session.stop()

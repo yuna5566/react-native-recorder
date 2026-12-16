@@ -5,7 +5,7 @@ import NativeWaveform from './RNRecorderWaveformNativeComponent';
 import { subscribeTransitions } from './state';
 
 export type WaveformPreset =
-  'classic' | 'compact' | 'focus' | 'ribbon' | 'pulse';
+  'classic' | 'compact' | 'focus' | 'ribbon' | 'pulse' | 'gradient';
 
 export interface WaveformProps extends Omit<ViewProps, 'children'> {
   recorder: Recorder;
@@ -28,16 +28,21 @@ const defaultStyle = { height: 160 };
 export const Waveform = memo(function RecorderWaveform({
   recorder,
   preset = 'classic',
-  activeColor = '#3877E8',
-  inactiveColor = '#9DAAC0',
-  playheadColor = '#EF4444',
+  activeColor = preset === 'gradient' ? '#4865FF' : '#3877E8',
+  inactiveColor = preset === 'gradient' ? '#08BFDA' : '#9DAAC0',
+  playheadColor = preset === 'gradient' ? '#BD54F4' : '#EF4444',
   barWidth = preset === 'focus' ? 4 : 3,
   barGap = preset === 'focus' ? 3 : 2,
-  animated = preset === 'focus' || preset === 'pulse' || preset === 'ribbon',
+  animated = preset === 'focus' ||
+    preset === 'pulse' ||
+    preset === 'ribbon' ||
+    preset === 'gradient',
   rounded = true,
   edgeFadeWidth = preset === 'focus' ? 32 : 0,
   playheadWidth = 2,
-  showTimeline = preset !== 'compact' && preset !== 'pulse',
+  showTimeline = preset !== 'compact' &&
+    preset !== 'pulse' &&
+    preset !== 'gradient',
   scrubbable = true,
   style,
   ...props
@@ -81,7 +86,7 @@ export const Waveform = memo(function RecorderWaveform({
       onSeek={({ nativeEvent }) => {
         return recorder
           .seekTo(nativeEvent.position)
-          .catch((error) => console.warn('Waveform seek failed', error));
+          .catch(() => console.warn('Waveform seek failed'));
       }}
     />
   );

@@ -5,7 +5,17 @@ const withMicrophone = IOSConfig.Permissions.createPermissionsPlugin({
   NSMicrophoneUsageDescription: 'Allow $(PRODUCT_NAME) to record audio.',
 });
 
-function withRecorder(config, { microphonePermission } = {}) {
+function withRecorder(
+  config,
+  { microphonePermission, speechRecognitionPermission } = {}
+) {
+  if (speechRecognitionPermission) {
+    config = IOSConfig.Permissions.createPermissionsPlugin({
+      NSSpeechRecognitionUsageDescription: speechRecognitionPermission,
+    })(config, {
+      NSSpeechRecognitionUsageDescription: speechRecognitionPermission,
+    });
+  }
   return withMicrophone(config, {
     NSMicrophoneUsageDescription: microphonePermission,
   });

@@ -26,6 +26,7 @@ All calls to `useRecorder()` return the same controller. Only one take can be ac
 | `play()` | Preview the current take from the saved position. At the end, replay from zero. |
 | `seekTo(ms)` | Seek within the clip, clamping to its bounds. Nonfinite values reject with `RangeError`. |
 | `stopPlayback()` | Rewind and return to `ready`. Natural completion leaves the playhead at the end. |
+| `deleteRecording()` | From `ready`, delete the current temporary file, clear captions and waveform, and return to `idle`. |
 | `reset()` | Cancel preparation, discard an unfinished take, or clear the preview. Return to `idle`. |
 | `getState()` | Read the latest snapshot synchronously. |
 | `subscribe(listener, intervalMs?)` | Listen for changes. Returns an unsubscribe function. Read the snapshot with `getState()`. |

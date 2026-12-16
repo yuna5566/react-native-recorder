@@ -14,7 +14,7 @@ Pod::Spec.new do |s|
   s.source       = { :git => "https://github.com/yuna5566/react-native-recorder.git", :tag => "#{s.version}" }
 
   s.swift_version = "5.0"
-  s.frameworks = "AVFoundation", "Accelerate"
+  s.frameworks = "AVFoundation", "Accelerate", "Speech"
   s.source_files = "ios/**/*.{h,m,mm,swift,cpp}"
   s.private_header_files = "ios/**/*.h"
 

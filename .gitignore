@@ -69,3 +69,20 @@ lib/
 # React Native Codegen
 ios/generated
 android/generated
+
+# Credentials and local audio
+.env
+.env.*
+!.env.example
+.npmrc
+*.keystore
+*.jks
+*.p12
+*.p8
+*.pem
+*.key
+*.mobileprovision
+*.m4a
+*.aac
+*.wav
+*.pcm

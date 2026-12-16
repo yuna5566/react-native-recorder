@@ -3,6 +3,8 @@ package com.yuna5566.reactnativerecorder
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
@@ -19,7 +21,9 @@ import kotlin.math.log10
 
 internal class WaveformView(context: Context) : View(context) {
   var preset = "classic"
-  private val overview get() = preset == "compact" || preset == "pulse"
+  private val reactive get() = preset == "pulse" || preset == "gradient"
+  private var gradient: LinearGradient? = null
+  private val overview get() = preset == "compact" || reactive
   private val path = Path()
   var activeColor = 0xff3877e8.toInt()
   var inactiveColor = 0xff9daac0.toInt()
@@ -56,9 +60,15 @@ internal class WaveformView(context: Context) : View(context) {
   private var verticalDrag = false
 
   fun refresh() {
+    gradient = null
     if (!scrubbable) preview = null
     playhead = positionMs
     invalidate()
+  }
+
+  override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+    super.onSizeChanged(w, h, oldw, oldh)
+    gradient = null
   }
 
   override fun onDraw(canvas: Canvas) {
@@ -79,7 +89,7 @@ internal class WaveformView(context: Context) : View(context) {
     val first = maxOf(0, floor(-x0 / step).toInt())
     val count = when (preset) {
       "compact" -> maxOf(1, (width / step).toInt())
-      "pulse" -> 6
+      "pulse", "gradient" -> 6
       else -> ceil(width / step).toInt() + 2
     }
     val timeline = if (showTimeline && height >= 44 * density) 26 * density else 0f
@@ -88,7 +98,7 @@ internal class WaveformView(context: Context) : View(context) {
     if ((recording || durationMs > 0) && data != null) {
       if (levels.size != count) levels = FloatArray(count)
       val pulseIndex = (time / 50).toInt()
-      val start = if (preset == "pulse") maxOf(0, pulseIndex - 5) else first
+      val start = if (reactive) maxOf(0, pulseIndex - 5) else first
       val visible = if (preset == "compact") data.compact(levels) else data.visible(start, levels)
       for (i in 0 until visible) {
         levels[i] = (1 + log10(maxOf(levels[i], 0.001f)) / 3).coerceIn(0f, 1f)
@@ -97,7 +107,7 @@ internal class WaveformView(context: Context) : View(context) {
       val motion = animated && preview == null &&
         (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())
       when (preset) {
-        "pulse" -> drawPulse(canvas, mid, amplitude, time, pulseIndex - start, visible, motion)
+        "pulse", "gradient" -> drawReactive(canvas, mid, amplitude, time, pulseIndex - start, visible, motion)
         "ribbon" -> drawRibbon(canvas, x0 + (first + 0.5f) * step, mid, amplitude, visible, motion)
         else -> {
           val slots = if (recording) count else maxOf(1, visible)
@@ -148,7 +158,7 @@ internal class WaveformView(context: Context) : View(context) {
         canvas.drawLine(x, (if (major) 16 else 20) * density, x, 24 * density, paint)
       }
     }
-    if (preset == "pulse" && !recording && duration > 0) {
+    if (reactive && !recording && duration > 0) {
       paint.strokeWidth = 2 * density
       paint.color = inactiveColor
       canvas.drawLine(0f, height - 3 * density, width.toFloat(), height - 3 * density, paint)
@@ -158,19 +168,23 @@ internal class WaveformView(context: Context) : View(context) {
     if (playheadWidth > 0 && (!overview || (!recording && duration > 0))) {
       paint.strokeWidth = playheadWidth * density
       paint.color = playheadColor
-      if (preset == "pulse") canvas.drawCircle(cursor, height - 3 * density, paint.strokeWidth * 1.5f, paint)
+      if (reactive) canvas.drawCircle(cursor, height - 3 * density, paint.strokeWidth * 1.5f, paint)
       else canvas.drawLine(cursor, timeline, cursor, height.toFloat(), paint)
     }
     if (recording || playing) postInvalidateOnAnimation()
   }
 
-  private fun drawPulse(canvas: Canvas, mid: Float, amplitude: Float, time: Double, index: Int, count: Int, motion: Boolean) {
+  private fun drawReactive(canvas: Canvas, mid: Float, amplitude: Float, time: Double, index: Int, count: Int, motion: Boolean) {
     val fraction = (time % 50 / 50).toFloat()
     var level = 0f
     for (i in 0..4) {
       val current = if (index - i in 0 until count) levels[index - i] else 0f
       val previous = if (index - i - 1 in 0 until count) levels[index - i - 1] else 0f
       level += (previous + (current - previous) * fraction) * (5 - i) / 15
+    }
+    if (preset == "gradient") {
+      drawGradient(canvas, mid, amplitude, level, if (motion) time * 0.002 else 0.0)
+      return
     }
     val phase = if (motion) time * 0.006 else 0.0
     paint.style = Paint.Style.STROKE
@@ -189,6 +203,40 @@ internal class WaveformView(context: Context) : View(context) {
       canvas.drawPath(path, paint)
     }
     paint.style = Paint.Style.FILL
+  }
+
+  private fun drawGradient(canvas: Canvas, mid: Float, amplitude: Float, level: Float, phase: Double) {
+    if (width == 0) return
+    if (gradient == null) {
+      gradient = LinearGradient(0f, 0f, width.toFloat(), 0f,
+        intArrayOf(inactiveColor, activeColor, playheadColor), null, Shader.TileMode.CLAMP)
+    }
+    val bottom = mid + amplitude
+    paint.shader = gradient
+    for (layer in 0..2) {
+      val angle = phase * (1 + layer * 0.21) + layer * 2.1
+      path.rewind()
+      for (i in 0..128) {
+        val u = i / 128.0
+        val swell = sin(u * 7 + angle) * 0.32 + sin(u * 11 - angle * 0.8) * 0.16
+        val rise = 0.08 + (0.12 + level) * (0.98 - layer * 0.14 + swell)
+        val x = width * u.toFloat()
+        val y = bottom - amplitude * rise.toFloat()
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+      }
+      paint.style = Paint.Style.STROKE
+      paint.strokeWidth = 1.2f * density
+      paint.alpha = 100 + layer * 60
+      canvas.drawPath(path, paint)
+      path.lineTo(width.toFloat(), bottom)
+      path.lineTo(0f, bottom)
+      path.close()
+      paint.style = Paint.Style.FILL
+      paint.alpha = 60 + layer * 50
+      canvas.drawPath(path, paint)
+    }
+    paint.shader = null
+    paint.alpha = 255
   }
 
   private fun drawRibbon(canvas: Canvas, start: Float, mid: Float, amplitude: Float, count: Int, motion: Boolean) {

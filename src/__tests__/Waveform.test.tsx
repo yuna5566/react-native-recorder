@@ -125,6 +125,7 @@ test('switching presets keeps playback and respects explicit overrides', async (
     'compact',
     'ribbon',
     'pulse',
+    'gradient',
     'focus',
     'classic',
   ] as const) {
@@ -135,7 +136,8 @@ test('switching presets keeps playback and respects explicit overrides', async (
       preset,
       playing: true,
       positionMs: 750,
-      showTimeline: preset !== 'compact' && preset !== 'pulse',
+      showTimeline:
+        preset !== 'compact' && preset !== 'pulse' && preset !== 'gradient',
       edgeFadeWidth: preset === 'focus' ? 32 : 0,
     });
   }
@@ -200,4 +202,35 @@ test('native scrubbing selects the next start or seeks the playing clip', async 
     );
   });
   expect(props()).toMatchObject({ scrubbable: false, showTimeline: false });
+});
+
+test('gradient defaults to motion and accepts custom color stops', async () => {
+  await act(async () => {
+    root.update(<Waveform recorder={recorder} preset="gradient" />);
+  });
+  expect(props()).toMatchObject({
+    animated: true,
+    showTimeline: false,
+    activeColor: '#4865FF',
+    inactiveColor: '#08BFDA',
+    playheadColor: '#BD54F4',
+  });
+  await act(async () => {
+    root.update(
+      <Waveform
+        recorder={recorder}
+        preset="gradient"
+        animated={false}
+        activeColor="#FF4400"
+        inactiveColor="#11BBBB"
+        playheadColor="#EEEEFF"
+      />
+    );
+  });
+  expect(props()).toMatchObject({
+    animated: false,
+    activeColor: '#FF4400',
+    inactiveColor: '#11BBBB',
+    playheadColor: '#EEEEFF',
+  });
 });

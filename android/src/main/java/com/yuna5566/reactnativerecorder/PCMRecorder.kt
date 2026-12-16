@@ -22,14 +22,15 @@ import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.roundToInt
 
-private const val SAMPLE_RATE = 44100
-private const val FRAME_COUNT = 1024
+internal const val SAMPLE_RATE = 44100
+internal const val FRAME_COUNT = 1024
 private const val RECORDING_GAIN = 1.41254f // +3 dB
 private const val GAIN_RECOVERY_STEP = (RECORDING_GAIN - 1f) / (SAMPLE_RATE / 10) // 100 ms
 
 internal class PCMRecorder(
   val file: File,
   private val audioManager: AudioManager,
+  private val onAudio: (ShortArray, Int) -> Unit,
   private val onInterrupted: (Double) -> Unit
 ) {
   private val lock = ReentrantLock(true)
@@ -72,6 +73,7 @@ internal class PCMRecorder(
       gain = minOf(limit, gain + GAIN_RECOVERY_STEP)
       samples[i] = (samples[i] * gain).roundToInt().toShort()
     }
+    onAudio(samples, count)
     peak = maxOf(peak, waveform.append(samples, count))
     frames += count
   }

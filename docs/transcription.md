@@ -31,9 +31,9 @@ const { transcript, interimTranscript, isTranscribing, error } =
 ```
 
 - **iOS** requires on-device English recognition and speech authorization. Add `NSSpeechRecognitionUsageDescription` to `Info.plist` with a message such as “Show a live transcript of your voice note.” In Expo, set `speechRecognitionPermission` to that message in the recorder plugin options and rebuild.
-- **Android 13+** requires a speech service that supports on-device English and streamed audio. You may need to download US English in your device’s speech settings.
+- **Android 13+** requires a speech service that supports on-device English and streamed audio. The library checks for an installed US English model before capture. If the check fails or takes longer than three seconds, recording proceeds without transcription. Android speech services can ignore the supplied stream and open the microphone themselves. For recordings that must stay within the app, leave the hook unmounted.
 - **Punctuation** is requested on Android 13+ and iOS 16+. The recognizer decides where marks belong and may revise them as you speak.
 
 `transcript` contains finalized phrases. `interimTranscript` is provisional and can change. A recognition failure sets `error` without rejecting the recording command. `isTranscribing` is false during preparation and pauses.
 
-Pausing or stopping asks the recognizer to finish. Final text can arrive after `stopRecording()` resolves. Keep the hook mounted to receive it. Resuming starts a new request and keeps finalized text. Resuming immediately can discard pending words. Resetting, starting a new take, or unmounting the last subscriber clears the transcript.
+Pausing or stopping asks the recognizer to finish. Final text can arrive after `stopRecording()` resolves. Keep the hook mounted to receive it. Resuming starts a new request and keeps finalized text. Resuming immediately can discard pending words. Deleting, resetting, starting a new take, or unmounting the last subscriber clears the transcript.

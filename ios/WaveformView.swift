@@ -4,7 +4,9 @@ import AVFoundation
 @objc(RNRecorderWaveformView)
 public final class WaveformView: UIView {
   @objc public var preset = "classic"
-  private var overview: Bool { preset == "compact" || preset == "pulse" }
+  private var reactive: Bool { preset == "pulse" || preset == "gradient" }
+  private var gradient: CGGradient?
+  private var overview: Bool { preset == "compact" || reactive }
   @objc public var activeColor: UIColor = .systemBlue
   @objc public var inactiveColor: UIColor = .systemGray
   @objc public var playheadColor: UIColor = .systemRed
@@ -55,6 +57,7 @@ public final class WaveformView: UIView {
   }
 
   @objc public func refresh() {
+    gradient = nil
     if window != nil && (recording || playing) {
       if displayLink == nil {
         let link = CADisplayLink(target: self, selector: #selector(tick))
@@ -132,13 +135,13 @@ public final class WaveformView: UIView {
       let motion = animated && preview == nil && !UIAccessibility.isReduceMotionEnabled
       let columns = max(1, Int(bounds.width / step))
       let pulseIndex = Int(time / 50)
-      let start = preset == "pulse" ? max(0, pulseIndex - 5) : first
+      let start = reactive ? max(0, pulseIndex - 5) : first
       let samples = preset == "compact" ? peaks.compact(columns: columns)
-                                        : peaks.visible(from: start, count: preset == "pulse" ? 6 : count)
+                                        : peaks.visible(from: start, count: reactive ? 6 : count)
       let levels = samples.map { min(1, max(0, 1 + log10(max(CGFloat($0), 0.001)) / 3)) }
       switch preset {
-      case "pulse":
-        drawPulse(context, levels, mid, amplitude, time, pulseIndex - start, motion)
+      case "pulse", "gradient":
+        drawReactive(context, levels, mid, amplitude, time, pulseIndex - start, motion)
       case "ribbon":
         drawRibbon(context, levels, x0 + (CGFloat(first) + 0.5) * step, mid, amplitude, motion)
       default:
@@ -195,7 +198,7 @@ public final class WaveformView: UIView {
       }
     }
     if overview && (recording || duration <= 0) { return }
-    if preset == "pulse" {
+    if reactive {
       let y = bounds.height - 3
       context.setFillColor(inactiveColor.cgColor)
       context.fill(CGRect(x: 0, y: y - 1, width: bounds.width, height: 2))
@@ -214,7 +217,7 @@ public final class WaveformView: UIView {
     context.strokePath()
   }
 
-  private func drawPulse(_ context: CGContext, _ levels: [CGFloat], _ mid: CGFloat,
+  private func drawReactive(_ context: CGContext, _ levels: [CGFloat], _ mid: CGFloat,
                          _ amplitude: CGFloat, _ time: Double, _ index: Int, _ motion: Bool) {
     let fraction = CGFloat(time.truncatingRemainder(dividingBy: 50) / 50)
     var level: CGFloat = 0
@@ -222,6 +225,10 @@ public final class WaveformView: UIView {
       let current = levels.indices.contains(index - i) ? levels[index - i] : 0
       let previous = levels.indices.contains(index - i - 1) ? levels[index - i - 1] : 0
       level += (previous + (current - previous) * fraction) * CGFloat(5 - i) / 15
+    }
+    if preset == "gradient" {
+      drawGradient(context, mid, amplitude, level, motion ? CGFloat(time * 0.002) : 0)
+      return
     }
     let phase = motion ? CGFloat(time * 0.006) : 0
     context.setStrokeColor(activeColor.cgColor)
@@ -241,6 +248,46 @@ public final class WaveformView: UIView {
       context.strokePath()
     }
     context.setAlpha(1)
+  }
+
+  private func drawGradient(_ context: CGContext, _ mid: CGFloat, _ amplitude: CGFloat,
+                            _ level: CGFloat, _ phase: CGFloat) {
+    if gradient == nil {
+      let colors = [inactiveColor.cgColor, activeColor.cgColor, playheadColor.cgColor]
+      gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: nil)
+    }
+    guard let gradient, bounds.width > 0 else { return }
+    let bottom = mid + amplitude
+    let end = CGPoint(x: bounds.width, y: 0)
+    for layer in 0...2 {
+      let n = CGFloat(layer)
+      let angle = phase * (1 + n * 0.21) + n * 2.1
+      let path = CGMutablePath()
+      for i in 0...128 {
+        let u = CGFloat(i) / 128
+        let swell = sin(u * 7 + angle) * 0.32 + sin(u * 11 - angle * 0.8) * 0.16
+        let rise = 0.08 + (0.12 + level) * (0.98 - n * 0.14 + swell)
+        let point = CGPoint(x: bounds.width * u, y: bottom - amplitude * rise)
+        if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+      }
+      context.saveGState()
+      context.addPath(path)
+      context.setLineWidth(1.2)
+      context.replacePathWithStrokedPath()
+      context.clip()
+      context.setAlpha((100 + n * 60) / 255)
+      context.drawLinearGradient(gradient, start: .zero, end: end, options: [])
+      context.restoreGState()
+      path.addLine(to: CGPoint(x: bounds.width, y: bottom))
+      path.addLine(to: CGPoint(x: 0, y: bottom))
+      path.closeSubpath()
+      context.saveGState()
+      context.addPath(path)
+      context.clip()
+      context.setAlpha((60 + n * 50) / 255)
+      context.drawLinearGradient(gradient, start: .zero, end: end, options: [])
+      context.restoreGState()
+    }
   }
 
   private func drawRibbon(_ context: CGContext, _ levels: [CGFloat], _ start: CGFloat,

@@ -33,5 +33,6 @@ export async function startRecording() {
 | `E_START`, `E_PAUSE`, `E_RESUME` | Check microphone availability and audio interruptions. |
 | `E_CAPTURE`, `E_STOP` | Capture or finalization failed. Check for an empty take and retry. |
 | `E_PLAY`, `E_RESET` | Check the native error message for playback or cleanup failures. |
+| `E_DELETE` | The temporary file could not be removed. Retry before resetting or recording again. |
 | Missing transcript | Mount [captions](transcription.md) before recording. Check the hook's `error` and on-device US English support. |
 | Missing first words on iOS | Wait for `recording` after the two-second calibration. |

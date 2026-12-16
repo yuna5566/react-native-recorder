@@ -15,21 +15,19 @@
   },
   "files": [
     "app.plugin.js",
-    "src",
-    "lib",
-    "android",
-    "ios",
-    "*.podspec",
-    "!ios/build",
-    "!android/build",
-    "!android/gradle",
-    "!android/gradlew",
-    "!android/gradlew.bat",
-    "!android/local.properties",
-    "!**/__tests__",
-    "!**/__fixtures__",
-    "!**/__mocks__",
-    "!**/.*"
+    "src/*.ts",
+    "src/*.tsx",
+    "lib/module/**/*.js",
+    "lib/module/package.json",
+    "lib/typescript/**/*.d.ts",
+    "lib/typescript/package.json",
+    "android/build.gradle",
+    "android/src/main/AndroidManifest.xml",
+    "android/src/main/java/**/*.kt",
+    "ios/*.swift",
+    "ios/*.mm",
+    "ios/*.h",
+    "RNRecorder.podspec"
   ],
   "scripts": {
     "example": "yarn workspace @yuna5566/react-native-recorder-example",
@@ -148,6 +146,9 @@
     ]
   },
   "resolutions": {
-    "eslint-plugin-ft-flow": "^3.0.11"
+    "eslint-plugin-ft-flow": "^3.0.11",
+    "css-what@^6.1.0": "8.1.0",
+    "fast-xml-parser@^4.4.1": "5.12.1",
+    "glob@^13.0.6": "14.0.9"
   }
 }

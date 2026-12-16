@@ -78,10 +78,10 @@ async function poll() {
       state = { ...previous, duration, position: duration, metering };
     }
     listeners.forEach((_, notify) => notify());
-  } catch (error) {
+  } catch {
     if (state === previous) {
       clearInterval(timer);
-      console.warn('RNRecorder progress unavailable', error);
+      console.warn('RNRecorder progress unavailable');
     }
   } finally {
     pending = false;
